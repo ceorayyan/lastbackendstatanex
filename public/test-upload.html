@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test File Upload</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .container { max-width: 600px; }
+        input, button { padding: 10px; margin: 10px 0; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        #result { margin-top: 20px; padding: 10px; border: 1px solid #ccc; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test File Upload</h1>
+        
+        <div>
+            <label>Review ID:</label>
+            <input type="number" id="reviewId" value="1" />
+        </div>
+        
+        <div>
+            <label>Select File:</label>
+            <input type="file" id="fileInput" accept=".csv,.txt,.nbib,.xls,.xlsx" />
+        </div>
+        
+        <button onclick="uploadFile()">Upload</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function uploadFile() {
+            const reviewId = document.getElementById('reviewId').value;
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            const resultDiv = document.getElementById('result');
+            
+            if (!file) {
+                resultDiv.innerHTML = '<p class="error">Please select a file</p>';
+                return;
+            }
+            
+            if (!reviewId) {
+                resultDiv.innerHTML = '<p class="error">Please enter a review ID</p>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<p>Uploading...</p>';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('title', file.name.replace(/\.[^/.]+$/, ''));
+            
+            const token = localStorage.getItem('auth_token');
+            
+            fetch(`http://localhost:8000/api/reviews/${reviewId}/articles`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/json',
+                },
+                body: formData,
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                return response.json().then(data => ({ status: response.status, data }));
+            })
+            .then(({ status, data }) => {
+                console.log('Response data:', data);
+                if (status >= 200 && status < 300) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ Upload successful!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">✗ Upload failed (Status: ${status})</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            });
+        }
+    </script>
+</body>
+</html>

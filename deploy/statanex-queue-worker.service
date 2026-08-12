@@ -1,0 +1,14 @@
+[Unit]
+Description=Statanex Laravel queue worker
+After=network.target mysql.service
+
+[Service]
+# Update User and WorkingDirectory to match your VPS deployment.
+User=www-data
+WorkingDirectory=/var/www/statanex/backend
+ExecStart=/usr/bin/php artisan queue:work --sleep=1 --tries=5 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
